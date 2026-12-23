@@ -72,3 +72,16 @@ html:has(.pacer-panel[open]) {overflow:hidden;overscroll-behavior:none}
  .pacer-feature .pacer-tile,.pacer-feature .pacer-picture,.pacer-feature .pacer-arrow,.pacer-panel::backdrop {transition:none;transform:none!important}
 }
 .pacer-panel {transform-origin:50% 0}
+
+/* Stretch the sky above the reader during elastic scrolling at any width. */
+.pacer-hero {overflow:clip visible}
+.pacer-hero::before {
+  content:""; position:absolute; pointer-events:none;
+  left:-32px; right:-32px; bottom:calc(100% - 32px); height:100vh;
+  background:linear-gradient(#120a1a2e,#120a1a2e),#927998 url("assets/pacer.jpg") center top / 100% 300% no-repeat;
+  transform:scaleY(-1); filter:blur(10px);
+}
+.pacer-hero .pacer-picture {
+  -webkit-mask-image:linear-gradient(transparent,#000 14px);
+  mask-image:linear-gradient(transparent,#000 14px);
+}
