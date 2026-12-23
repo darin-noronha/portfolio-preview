@@ -21,6 +21,38 @@ function bindPacer(root) {
     return {transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')',clipPath:'inset(0px 0 '+inset+'px 0 round '+16/scale+'px)',opacity:1}
   }
   const expanded = {transform:'none',clipPath:'inset(0px 0 round 18px)',opacity:1}
+  // Keep the dialog and close button stationary during edge resistance.
+  const layers = [...reader.children]
+  let stretch = 0, timer, previousTop = 0
+  function edge(distance, hold = false) {
+    if (!distance) return settle(true)
+    if (reduce.matches || closing) return
+    clearTimeout(timer)
+    stretch = Math.min(80, reader.clientHeight * .12) * (1 - Math.exp(-distance / 125))
+    for (const layer of layers) {
+      layer.style.transition = hold ? 'none' : 'transform 75ms ease-out'
+      layer.style.transform = 'translateY(' + stretch + 'px)'
+    }
+    if (!hold) timer = setTimeout(() => settle(), 85)
+  }
+  function settle(immediate = false) {
+    clearTimeout(timer)
+    if (!stretch && !immediate) return
+    stretch = 0
+    for (const layer of layers) {
+      layer.style.transition = immediate ? 'none' : 'transform 380ms cubic-bezier(.2,.8,.25,1)'
+      layer.style.transform = ''
+    }
+  }
+  // Native touch momentum can arrive at the edge after touchend.
+  listen(reader, 'scroll', () => {
+    const top = reader.scrollTop
+    if (top > 0 && stretch) settle(true)
+    else if (previousTop > 0 && !stretch && !dragging && panel.open) {
+      edge(Math.min(140, previousTop * 3))
+    }
+    previousTop = top
+  }, {passive:true})
   function open() {
     if (panel.open) return
     lastWheel = performance.now()
@@ -35,6 +67,8 @@ function bindPacer(root) {
   function dismiss() {
     if (!panel.open || closing) return
     closing = true
+    settle(true)
+    previousTop = 0
     dragging = null
     if (reader.scrollTop > 0) reader.scrollTop=0
     const style = getComputedStyle(panel)
@@ -56,14 +90,22 @@ function bindPacer(root) {
   })
   listen(reader,'touchstart',e=>{
     if(dragging)release(false)
-    if (closing || reader.scrollTop>0 || e.touches.length!==1) return
+    if (closing || e.touches.length!==1) return
     const p=e.touches[0]
-    dragging={x:p.clientX,y:p.clientY,last:p.clientY,time:e.timeStamp,d:0,v:0}
+    dragging={atTop:reader.scrollTop<=0,x:p.clientX,y:p.clientY,last:p.clientY,time:e.timeStamp,d:0,v:0}
   },{passive:true})
   listen(reader,'touchmove',e=>{
     const g=dragging
     if (!g) return
-    if(e.touches.length!==1 || !e.cancelable) return release(false)
+    if(e.touches.length!==1) return release(false)
+    if (!g.atTop) {
+      const y = e.touches[0].clientY
+      g.d = reader.scrollTop > 0 ? 0 : Math.max(0, g.d + y - g.last)
+      g.last = y
+      if (g.d || stretch) edge(g.d,true)
+      return
+    }
+    if (!e.cancelable) return release(false)
     const p=e.touches[0], dy=p.clientY-g.y
     if(!g.d && (dy<0 || Math.abs(p.clientX-g.x)>dy)) {dragging=null;return}
     e.preventDefault()
@@ -71,12 +113,14 @@ function bindPacer(root) {
     g.d=Math.max(0,dy)
     g.v=(p.clientY-g.last)/Math.max(1,e.timeStamp-g.time)
     g.time=e.timeStamp;g.last=p.clientY
-    if(!reduce.matches) panel.style.transform='translateY('+g.d+'px)'
+    edge(g.d,true)
+    if(!reduce.matches) panel.style.transform='translateY('+Math.max(0,g.d-96)+'px)'
   },{passive:false})
   function release(commit) {
     const g=dragging
     dragging=null
-    if(!g?.d)return
+    settle()
+    if(!g?.d || !g.atTop)return
     if(commit)return dismiss()
     const transform=panel.style.transform
     panel.style.transform=''
@@ -103,17 +147,18 @@ function bindPacer(root) {
       canDismiss = reader.scrollTop <= 0
       pull = 0
     }
+    if (e.deltaY > 0) { pull = 0; if (stretch) settle(true) }
     if (closing || e.ctrlKey || reader.scrollTop > 0 || e.deltaY >= 0 ||
         Math.abs(e.deltaX) > -e.deltaY) {
       canDismiss = false
       return
     }
-    if (!canDismiss) return
     const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? reader.clientHeight : 1
     pull += -e.deltaY * unit
-    if (pull >= dismissDistance) dismiss()
+    edge(pull)
+    if (canDismiss && pull >= dismissDistance) dismiss()
   }, {passive:true})
-  return ()=>{events.abort();animation?.cancel();if(panel.open)panel.close()}
+  return ()=>{settle(true);events.abort();animation?.cancel();if(panel.open)panel.close()}
 }
 
 bindPacer(document.querySelector('.pacer-feature'))
