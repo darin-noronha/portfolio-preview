@@ -539,6 +539,14 @@ html[data-surface="lab"] body { background: var(--zone-bg); }
   font: calc(100cqw / 50.4) / 1 var(--footer-type);
   white-space: pre;
 }
+/* Scale only the painting so the full-size ASCII block still sets footer height. */
+@media (min-width: 1024px) {
+  .image-footer__ascii {
+    transform: scale(.68);
+    outline: 2px solid rgb(255 255 255 / 30%);
+    outline-offset: 2.5cqw;
+  }
+}
 .image-footer__contacts {
   display: flex;
   flex-wrap: wrap;

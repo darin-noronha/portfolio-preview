@@ -72,3 +72,11 @@ html:has(.pacer-panel[open]) {overflow:hidden;overscroll-behavior:none}
  .pacer-feature .pacer-tile,.pacer-feature .pacer-picture,.pacer-feature .pacer-arrow,.pacer-panel::backdrop {transition:none;transform:none!important}
 }
 .pacer-panel {transform-origin:50% 0}
+/* During dismissal only, the real tile artwork sits behind the reader. */
+.pacer-panel:has(.pacer-cover) {background:transparent;border-radius:0}
+.pacer-cover {position:absolute;inset:0 auto auto 0;transform-origin:0 0;pointer-events:none;transition:none;border-radius:0}
+.pacer-cover ~ .pacer-reader {
+  position:relative; background:linear-gradient(transparent var(--photo-edge),white var(--photo-edge));
+}
+.pacer-cover ~ .pacer-reader .pacer-hero {background:none}
+.pacer-cover ~ .pacer-reader .pacer-hero :is(.pacer-picture,.pacer-shade) {visibility:hidden}
