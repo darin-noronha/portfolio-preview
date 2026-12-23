@@ -39,10 +39,10 @@
     [['`', 'Backquote', '~'], [' ', 'Space'], ['\\', 'Backslash', '|']]
   ];
   const captions = {
-    Backspace: ['⌫', 'Backspace'],
-    Enter: ['Return', 'Return'],
-    Shift: ['Shift', 'Shift'],
-    ' ': ['Space', 'Space']
+    Backspace: 'Backspace',
+    Enter: 'Return',
+    Shift: 'Shift',
+    ' ': 'Space'
   };
 
   function letterKey(letter) {
@@ -66,7 +66,6 @@
     keyRow.className = 'typewriter-key-row';
     for (const [index, [value, code, upper]] of keys.entries()) {
       const button = document.createElement('button');
-      const label = document.createElement('span');
       button.type = 'button';
       button.className = 'typewriter-key';
       button.dataset.key = value;
@@ -79,15 +78,12 @@
       button.style.height = height / 1102 * 100 + '%';
       button.style.setProperty('--cap-size', (1427 / width * 100) + '% ' + (1102 / height * 100) + '%');
       button.style.setProperty('--cap-position', (left / (1427 - width) * 100) + '% ' + (top / (1102 - height) * 100) + '%');
-      button.title = captions[value]?.[1] ?? value.toUpperCase();
-      if (captions[value]) {
-        button.dataset.command = '';
-        button.setAttribute('aria-label', captions[value][1]);
-      }
-      label.textContent = captions[value]?.[0] ?? (/^[a-z]$/.test(value) ? value.toUpperCase() : value);
-      button.append(label);
+      button.title = captions[value] ?? value.toUpperCase();
+      if (captions[value]) button.dataset.command = '';
+      // The photograph supplies the visible keycaps. Keep the names on the buttons.
+      button.setAttribute('aria-label', button.title);
       keyRow.append(button);
-      keyButtons.set(code, { button, label, value, upper });
+      keyButtons.set(code, { button, value, upper });
       if (value === 'Shift') button.setAttribute('aria-pressed', 'false');
       button.addEventListener('pointerdown', event => {
         if (event.pointerType === 'mouse') event.preventDefault();
@@ -102,18 +98,26 @@
     keyboard.append(keyRow);
   }
 
-  for (let y = 0; y < rows; y++) {
+  // Preserve the 35-column grid, but materialize only visited positions.
+  const lines = Array.from({ length: rows }, () => {
     const line = document.createElement('div');
     line.className = 'typewriter-row';
-    const rowCells = Array.from({ length: columns }, () => {
+    ink.append(line);
+    cells.push(Array.from({length: columns}, () => ({element: null, glyphs: []})));
+    return line;
+  });
+
+  function atStrike(y, x) {
+    const cell = cells[y][x];
+    if (!cell.element) {
       const element = document.createElement('span');
       element.className = 'typewriter-cell';
-      const cell = { element, glyphs: [] };
-      line.append(element);
-      return cell;
-    });
-    ink.append(line);
-    cells.push(rowCells);
+      element.style.gridColumn = x + 1;
+      element.style.gridRow = 1;
+      lines[y].append(element);
+      cell.element = element;
+    }
+    return cell.element;
   }
 
   function shifted() {
@@ -127,8 +131,8 @@
       shiftKey.setAttribute('aria-pressed', String(shifted()));
       shiftKey.toggleAttribute('data-down', shifted());
     }
-    for (const { label, value, upper } of keyButtons.values()) {
-      if (upper && !/^[a-z]$/.test(value)) label.textContent = shifted() ? upper : value;
+    for (const { button, value, upper } of keyButtons.values()) {
+      if (upper && !/^[a-z]$/.test(value)) button.setAttribute('aria-label', shifted() ? upper : value);
     }
   }
 
@@ -161,7 +165,7 @@
       returnTimer = setTimeout(() => demo.removeAttribute('data-returning'), 185);
     } else demo.removeAttribute('data-returning');
     if (cursor) cursor.removeAttribute('data-at-strike');
-    cursor = cells[row][Math.min(column, columns - 1)].element;
+    cursor = atStrike(row, Math.min(column, columns - 1));
     cursor.toggleAttribute('data-at-strike', column < columns);
     const travel = column * (docked.matches ? -.45 : -.83);
     carriage.style.setProperty('--travel', travel + 'px');
@@ -170,6 +174,7 @@
   }
 
   function drawCell(cell) {
+    if (!cell.element) return; // Backspace can cross an unvisited column.
     cell.element.replaceChildren(...cell.glyphs.filter(glyph => glyph !== ' ').map(glyph => {
       const impression = document.createElement('span');
       impression.textContent = glyph;
@@ -177,14 +182,10 @@
     }));
   }
 
-  function letterText() {
-    return cells.map(line =>
-      line.map(cell => cell.glyphs.at(-1) || ' ').join('').trimEnd()
-    ).join('\n').trimEnd();
-  }
-
+  const transcriptRows = Array(rows).fill('');
   function updateLetter() {
-    transcript.value = letterText();
+    transcriptRows[row] = cells[row].map(cell => cell.glyphs.at(-1) || ' ').join('').trimEnd();
+    transcript.value = transcriptRows.join('\n').trimEnd();
     newSheet.disabled = false;
   }
 
@@ -404,6 +405,7 @@
   }
 
   function clearSheet() {
+    transcriptRows.fill('');
     for (const line of cells) {
       for (const cell of line) {
         if (!cell.glyphs.length) continue;

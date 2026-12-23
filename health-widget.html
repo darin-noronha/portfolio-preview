@@ -157,7 +157,7 @@ function readout(){
  if(metric===3){const portion=week||inspection===null?food[d].length:i,grams=macros(d,portion);num=pretty(kcal(grams));unit='kcal';caption=week?dates[d]+' · Calories consumed':inspection===null?'Calories consumed':'Consumed by '+m.labels[i];$('.macro').innerHTML=['Carbs','Protein','Fat'].map((n,k)=>'<div><span>'+n+'</span><strong>'+grams[k]+' g</strong></div>').join('');info=m.labels[i]+' · '+num+' kcal';}
  if(metric===4){num=m.v[i].toFixed(1);unit='lb';caption=(inspection===null?'Latest weigh-in · ':'Weigh-in · ')+m.labels[i];info=m.labels[i]+' · '+num+' lb';}
  $('#value').textContent=num;$('#unit').textContent=unit;$('#context').textContent=caption;
- const tip=$('.tip');tip.hidden=inspection===null;tip.textContent=info;const x=xAt(m,i),y=yAt(m,m.v[i]);tip.style.left=Math.min(Math.max(0,plot.clientWidth*x/400-tip.offsetWidth/2),Math.max(0,plot.clientWidth-tip.offsetWidth))+'px';
+ const tip=$('.tip');tip.hidden=inspection===null;tip.textContent=info;const x=xAt(m,i),y=yAt(m,m.v[i]);if(inspection!==null)tip.style.left=Math.min(Math.max(0,plot.clientWidth*x/400-tip.offsetWidth/2),Math.max(0,plot.clientWidth-tip.offsetWidth))+'px';
  $('#marker').innerHTML=inspection===null?'':'<path d="M'+x+' 23V130" stroke="#969691" stroke-dasharray="2 4"/><circle cx="'+x+'" cy="'+y+'" r="4.5" fill="#191919" stroke="white" stroke-width="2"/>';
  plot.setAttribute('aria-valuenow',i+1);plot.setAttribute('aria-valuetext',info);
 }

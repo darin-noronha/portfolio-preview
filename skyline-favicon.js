@@ -94,6 +94,7 @@
 
   let frameRequest;
   let previousStep;
+  const frames = new Map(); // Bounded by frameSteps + 1, including both endpoints.
 
   function update() {
     frameRequest = undefined;
@@ -108,8 +109,11 @@
     if (step === previousStep) return;
 
     previousStep = step;
-    draw(step / frameSteps);
-    const frame = canvas.toDataURL('image/png');
+    if (!frames.has(step)) {
+      draw(step / frameSteps);
+      frames.set(step, canvas.toDataURL('image/png'));
+    }
+    const frame = frames.get(step);
     if (icon.href !== frame) {
       icon.type = 'image/png';
       icon.sizes.value = '32x32';

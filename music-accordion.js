@@ -37,7 +37,7 @@
     button.className = 'album-cell';
     button.setAttribute('aria-label',track.artist + ' — ' + track.title);
     const image = new Image();
-    image.src = track.art;
+    image.dataset.src = track.art;
     image.alt = '';
     image.draggable = false;
     button.append(image);

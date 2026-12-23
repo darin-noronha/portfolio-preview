@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Darin Noronha</title>
   <meta name="description" content="Portfolio of Darin Noronha." />
+  <link rel="preload" as="image" href="assets/pacer.jpg" fetchpriority="high" />
   <link id="skyline-favicon" rel="icon" href="assets/skyline-favicon.svg" type="image/svg+xml" sizes="any" />
   <script src="skyline-favicon.js" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -53,7 +54,7 @@
           <h2 class="section-title" id="projects-title">Selected Work</h2>
           <div class="pacer-feature">
             <button class="pacer-tile" type="button" aria-haspopup="dialog">
-              <img class="pacer-picture" src="assets/pacer.jpg" alt="">
+              <img class="pacer-picture" src="assets/pacer.jpg" fetchpriority="high" alt="">
               <span class="pacer-shade" aria-hidden="true"></span>
               <span class="pacer-arrow" aria-hidden="true"></span>
               <span class="pacer-caption">An autonomous training partner for runners<small>PACER</small></span>
@@ -102,14 +103,14 @@
     </div>
   </div>
 
-  <script src="script.js"></script>
+  <script src="script.js" defer></script>
   <div class="ending">
   <div class="lab-zone">
     <div class="shell">
       <div class="stack">
         <section id="lab" aria-labelledby="lab-title">
           <h2 class="section-title" id="lab-title">After Hours</h2>
-          <ul class="lab-grid">
+          <ul class="lab-grid" data-pending>
             <li><button type="button" class="lab-tile demo-tile" data-demo="music" aria-label="Music player" aria-haspopup="dialog" aria-controls="lab-demo">
               <span class="demo-preview" aria-hidden="true" inert>
                 <span class="album-preview"></span>
@@ -163,7 +164,7 @@
             <li><button type="button" class="lab-tile demo-tile typewriter-tile" data-demo="typewriter" aria-label="Typewriter" aria-haspopup="dialog" aria-controls="lab-demo">
               <span class="typewriter-preview" aria-hidden="true">
                 <span class="typewriter-mini-sheet"><span>Dear friend,</span></span>
-                <img class="typewriter-preview-machine" src="assets/halda-preview.png" alt="" loading="lazy">
+                <img class="typewriter-preview-machine" data-src="assets/halda-preview.webp" width="450" height="347" fetchpriority="low" alt="" loading="lazy">
               </span>
             </button></li>
           </ul>
@@ -380,20 +381,19 @@
           <p class="record-error" role="status" hidden>Preview unavailable. <a target="_blank" rel="noopener">Listen on Apple Music</a></p>
           <audio preload="none"></audio>
         </section>
-        <iframe data-live="health" title="Interactive health widget" src="health-widget.html?lab=live" hidden></iframe>
+        <iframe data-live="health" title="Interactive health widget" data-src="health-widget.html?lab=live" hidden></iframe>
       </div>
     </div>
   </dialog>
 
-  <script src="pacer.js"></script>
-  <script src="endover.js"></script>
-  <script src="music-tracks.js"></script>
-  <script src="music-accordion.js"></script>
-  <script src="record-player.js"></script>
-  <script src="demo-gestures.js"></script>
-  <script src="self-checkout-art.js"></script>
-  <script src="self-checkout.js"></script>
-  <script src="typewriter.js"></script>
-  <script src="lab-demo.js"></script>
+  <script src="pacer.js" defer></script>
+  <script src="endover.js" defer></script>
+  <script src="music-tracks.js" defer></script>
+  <script src="music-accordion.js" defer></script>
+  <script src="record-player.js" defer></script>
+  <script src="demo-gestures.js" defer></script>
+  <script src="self-checkout.js" defer></script>
+  <script src="typewriter.js" defer></script>
+  <script src="lab-demo.js" defer></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
   const demos=Array.from(content.querySelectorAll('[data-live]'));
   const health=content.querySelector('[data-live="health"]');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let tile, ghost, origin, demo, phase='closed', progress=0, frame=0, pull=0;
+  let tile, ghost, origin, demo, phase='closed', progress=0, motion, pull=0;
   let lastWheel=-Infinity, wheelSum=0, wheelArmed=false, openedAt=0;
   let lastInput=-Infinity;
   const wheelQuietTime=180;
@@ -40,42 +40,100 @@
     }
   }
 
+  // Read geometry once per size change, never on each animation frame.
+  let w, h, dx, dy;
+  function measureSurface() {
+    w=surface.offsetWidth;h=surface.offsetHeight;
+    dx=origin.left+origin.width/2-dialog.clientWidth/2;
+    dy=origin.top+origin.height/2-dialog.clientHeight/2;
+    if(hasFixedPreview())ghost.style.transform='scale('+w/origin.width+','+h/origin.height+')';
+  }
+
+  function transform(p,offset) {
+    const rem=1-p;
+    return 'translate('+dx*rem+'px,'+(dy*rem+offset)+'px) scale('+
+      (1+(origin.width/w-1)*rem)+','+(1+(origin.height/h-1)*rem)+')';
+  }
+  const backdrop=p=>({transform:'scale('+(1-.0385*p)+')',filter:'blur('+4.4*p+'px)'});
+  const opacity=p=>Math.max(0,1-p*2);
+
+  // Drag follows the finger directly. Settling and expansion use the browser timeline.
   function draw(p) {
     progress=p;
-    const w=surface.offsetWidth,h=surface.offsetHeight;
-    const dx=origin.left+origin.width/2-dialog.clientWidth/2;
-    const dy=origin.top+origin.height/2-dialog.clientHeight/2;
-    const rem=1-p;
-    surface.style.transform='translate('+dx*rem+'px,'+(dy*rem+pull)+'px) scale('+
-      (1+(origin.width/w-1)*rem)+','+(1+(origin.height/h-1)*rem)+')';
-    if (hasFixedPreview()) {
-      // Keep the preview laid out at tile size inside the animated surface.
-      ghost.style.transform = `scale(${w / origin.width}, ${h / origin.height})`;
-    }
-    const previewOpacity = Math.max(0, 1 - p * 2);
-    ghost.style.opacity = String(previewOpacity);
-    if (demo.dataset.live === 'typewriter') content.style.opacity = String(1 - previewOpacity);
-    page.style.transform = `scale(${1 - 0.0385 * p})`;
-    page.style.filter = `blur(${4.4 * p}px)`;
+    surface.style.transform=transform(p,pull);
+    ghost.style.opacity=String(opacity(p));
+    if(demo.dataset.live==='typewriter')content.style.opacity=String(1-opacity(p));
+    Object.assign(page.style,backdrop(p));
+  }
+
+  function stopMotion() {
+    if(!motion)return;
+    const {animations,from,to,offset}=motion;
+    const eased=animations[0].effect.getComputedTiming().progress ?? 0;
+    motion=null;
+    for(const a of animations)a.cancel();
+    pull=offset*(1-eased);
+    draw(from+(to-from)*eased);
+  }
+
+  function surfaceFrames({from,to,offset}) {
+    return [{transform:transform(from,offset)},{transform:transform(to,0)}];
   }
 
   function animate(to,done) {
-    cancelAnimationFrame(frame);
-    const start=performance.now(), from=progress, initialPull=pull;
-    const duration=reduced.matches?0:Math.max(120,360*Math.abs(to-from));
-    function tick(now){
-      const u=duration?Math.min(1,(now-start)/duration):1;
-      const ease=1-(1-u)**3;
-      pull=initialPull*(1-ease);
-      draw(from+(to-from)*ease);
-      if(u<1)frame=requestAnimationFrame(tick);else done();
+    stopMotion();
+    const from=progress,offset=pull;
+    if(reduced.matches){pull=0;draw(to);done();return;}
+    // With x(t) = t, the original 1-(1-t)^3 is exactly this Bézier.
+    const options={duration:Math.max(120,360*Math.abs(to-from)),
+      easing:'cubic-bezier(.3333333333333333,1,.6666666666666666,1)',fill:'both'};
+    const fades=[{opacity:opacity(from)},{opacity:opacity(to)}];
+    if((from-.5)*(to-.5)<0)fades.splice(1,0,{offset:(.5-from)/(to-from),opacity:0});
+    const start=performance.now();
+    const animations=[
+      surface.animate(surfaceFrames({from,to,offset}),options),
+      page.animate([backdrop(from),backdrop(to)],options),
+      ghost.animate(fades,options),
+    ];
+    if(demo.dataset.live==='typewriter')animations.push(
+      content.animate(fades.map(f=>({...f,opacity:1-f.opacity})),options));
+    // Anchor every layer to the same instant as the original frame loop.
+    // Otherwise a pending compositor animation can delay the whole group.
+    for(const animation of animations)animation.startTime=start;
+    motion={from,to,offset,animations};
+    animations[0].onfinish=()=>{
+      if(motion?.animations!==animations)return;
+      motion=null;
+      pull=0;draw(to);
+      for(const a of animations)a.cancel();
+      done();
+    };
+  }
+
+  function refreshSurface() {
+    if(!tile)return;
+    measureSurface();
+    if(motion)motion.animations[0].effect.setKeyframes(surfaceFrames(motion));
+    else draw(progress);
+  }
+  new ResizeObserver(refreshSurface).observe(surface);
+
+  const previews=new WeakMap();
+  function previewFor(source) {
+    if(!previews.has(source)){
+      const preview=source.cloneNode(true);
+      preview.classList.add('demo-ghost');preview.inert=true;
+      preview.removeAttribute('aria-controls');preview.setAttribute('aria-hidden','true');
+      previews.set(source,preview);
     }
-    tick(start);
+    return previews.get(source);
   }
 
   function open(source) {
     if(phase!=='closed')return;
+    prepare();
     phase='opening';tile=source;origin=tile.getBoundingClientRect();
+    const rect=page.getBoundingClientRect();
     const key=tile.dataset.demo;
     demo=demos.find(panel=>panel.dataset.live===key);
     dialog.classList.toggle('lab-music',key==='music');
@@ -85,13 +143,14 @@
     demos.forEach(panel=>{panel.hidden=panel!==demo;});
     demo.dispatchEvent(new Event('demo-open'));
     dialog.setAttribute('aria-label',tile.getAttribute('aria-label'));
-    ghost=tile.cloneNode(true);ghost.classList.add('demo-ghost');ghost.inert=true;
-    ghost.removeAttribute('aria-controls');ghost.setAttribute('aria-hidden','true');surface.append(ghost);
+    ghost=previewFor(tile);
+    ghost.style.opacity='1';
+    surface.append(ghost);
     sizeFixedPreview();
     tile.classList.add('demo-source');
-    const rect=page.getBoundingClientRect();
     page.style.transformOrigin=(innerWidth/2-rect.left)+'px '+(innerHeight/2-rect.top)+'px';
     dialog.showModal();
+    measureSurface();
     syncPreviewAnimations();
     if(demo===health)health.contentWindow.postMessage('lab-measure','*');
     openedAt=performance.now();lastWheel=lastInput;wheelSum=0;wheelArmed=false;
@@ -105,8 +164,10 @@
 
   function close() {
     if(phase==='closed'||phase==='closing')return;
+    stopMotion();
     phase='closing';content.inert=true;demo.dispatchEvent(new Event('demo-close'));
     measureOrigin();
+    measureSurface();
     syncPreviewAnimations();
     animate(0,()=>{
       page.style.removeProperty('filter');page.style.removeProperty('transform');page.style.removeProperty('transform-origin');
@@ -135,7 +196,7 @@
         close();
       }
     }else if(action==='drag'){
-      cancelAnimationFrame(frame);phase='dragging';pull=Math.min(value*.65,140);
+      stopMotion();phase='dragging';pull=Math.min(value*.65,140);
       draw(1-Math.min(value/innerHeight,.35)*.35);
     }else if(phase==='dragging'){
       if(action==='release'&&value>=Math.min(95,innerHeight*.13))close();
@@ -143,7 +204,50 @@
     }
   }
 
-  document.querySelectorAll('.lab-grid [data-demo]').forEach(t=>t.addEventListener('click',()=>open(t)));
+  const tiles=document.querySelectorAll('.lab-grid [data-demo]');
+  for(const t of tiles)t.addEventListener('click',()=>open(t));
+  // Keep the first screen ahead of below-fold artwork in the network queue.
+  // Start early on an anchor jump, a tall screen or any scroll toward the lab.
+  const grid=document.querySelector('.lab-grid');
+  const pacer=document.querySelector('.pacer-picture');
+  let machine;
+  function warmMachine() {
+    if(machine)return;
+    machine=new Image();
+    machine.fetchPriority='low';
+    machine.src='assets/halda-machine.webp';
+    machine.decode?.().catch(()=>{});
+  }
+  function prepare() {
+    if(!grid.hasAttribute('data-pending'))return;
+    grid.removeAttribute('data-pending');
+    for(const image of document.querySelectorAll('.lab-grid img[data-src], #lab-demo img[data-src]')){
+      image.src=image.dataset.src;
+      image.removeAttribute('data-src');
+    }
+    health.src=health.dataset.src;
+    demos.find(d=>d.dataset.live==='record').dispatchEvent(new Event('prepare-art'));
+    for(const t of tiles)previewFor(t);
+  }
+  const proximity=new IntersectionObserver(entries=>{
+    if(!entries.some(e=>e.isIntersecting))return;
+    proximity.disconnect();
+    prepare();
+  });
+  proximity.observe(grid);
+  if(pacer.complete)prepare();
+  else {
+    pacer.addEventListener('load',prepare,{once:true});
+    pacer.addEventListener('error',prepare,{once:true});
+    window.addEventListener('scroll',prepare,{passive:true,once:true});
+  }
+  window.addEventListener('load',()=>{
+    // Even a low-priority Image can delay load and compete with the LCP.
+    if(navigator.connection?.saveData)return;
+    warmMachine();
+  },{once:true});
+  grid.addEventListener('focusin',prepare,{once:true});
+  grid.addEventListener('pointerenter',prepare,{once:true});
   dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
   let backdropDown=false;
   dialog.addEventListener('pointerdown',e=>{backdropDown=e.target===dialog;});
@@ -158,14 +262,20 @@
   });
   function measureOrigin() {
     // Measure the grid slot in its unscaled coordinate system after reflow.
-    const transform=page.style.transform;
-    page.style.transform='none';origin=tile.getBoundingClientRect();page.style.transform=transform;
+    const rect=tile.getBoundingClientRect();
+    const base=page.getBoundingClientRect();
+    const style=getComputedStyle(page);
+    const scale=new DOMMatrixReadOnly(style.transform).a;
+    const [x,y]=style.transformOrigin.split(' ').map(parseFloat);
+    origin={left:base.left+(rect.left-base.left)/scale-(1-scale)*x,
+      top:base.top+(rect.top-base.top)/scale-(1-scale)*y,
+      width:rect.width/scale,height:rect.height/scale};
     sizeFixedPreview();
   }
 
   window.addEventListener('resize',()=>{
     if(!tile)return;
     measureOrigin();
-    draw(progress);
+    refreshSurface();
   });
 })();

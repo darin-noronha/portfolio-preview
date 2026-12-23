@@ -15,14 +15,14 @@
   const terminal = scene.querySelector('.checkout-terminal');
   const status = scene.querySelector('.checkout-status');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
   const products = [
     { id: 'bread', name: 'Bread', cents: 429 },
     { id: 'milk', name: 'Milk', cents: 349 },
     { id: 'chocolate', name: 'Chocolate', cents: 279 },
     { id: 'grapes', name: 'Grapes', cents: 599 }
   ];
-  const price = cents => usd.format(cents / 100);
+  // This fixed basket contains only positive, sub-$100 USD amounts.
+  const price = cents => '$' + (cents / 100).toFixed(2);
   const flights = new Map();
   let selection;
   let drag;
@@ -194,9 +194,9 @@
     line.style.opacity = '0';
     const screen = receipt.getBoundingClientRect();
     const size = Math.min(screen.width * .43, screen.height * .52, 112);
-    const image = floating(art(product.id), size * .85, size);
     const center = point(screen, .5, .48);
     const target = point(amount.getBoundingClientRect());
+    const image = floating(art(product.id), size * .85, size);
     const middle = pose(image, center);
     animateFlight(image, [
       { transform: pose(image, { x: center.x, y: center.y + 10 }, .75), opacity: 0, offset: 0 },
@@ -310,20 +310,22 @@
     }
 
     const position = { x: center.x + dx, y: center.y + dy };
-    drag.image.style.transform = pose(drag.image, position, 1, product ? -7 : -9);
+    const nextTransform = pose(drag.image, position, 1, product ? -7 : -9);
+    const bagBounds = product?.state === 'basket' && bag.getBoundingClientRect();
     const pointer = { x: event.clientX, y: event.clientY };
     if (product?.state === 'basket') {
       if (crosses(drag.last, position, scanner.getBoundingClientRect())) {
         scan(product, false);
-      } else if (inside(pointer, bag.getBoundingClientRect()) || inside(position, bag.getBoundingClientRect())) {
+      } else if (inside(pointer, bagBounds) || inside(position, bagBounds)) {
         if (scene.dataset.cue !== 'scanner') cue('scanner');
       } else if (scene.dataset.cue === 'scanner') {
         delete scene.dataset.cue;
       }
     } else if (!product) {
-      terminal.dataset.ready = String(inside(pointer, terminal.getBoundingClientRect()) ||
-        inside(position, terminal.getBoundingClientRect()));
+      const bounds = terminal.getBoundingClientRect();
+      terminal.dataset.ready = String(inside(pointer, bounds) || inside(position, bounds));
     }
+    drag.image.style.transform = nextTransform;
     drag.last = position;
   }
 

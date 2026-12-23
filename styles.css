@@ -759,3 +759,11 @@ html:has(#lab-demo[open]) {overflow:hidden;overscroll-behavior:none}
 @media (prefers-reduced-motion: reduce) {
   #lab-demo.demo-interactive iframe[data-live="health"] { transition:none; }
 }
+
+/* Defer below-fold requests only until the main photograph arrives or the
+   visitor approaches the gallery. Keep preview sizing and timelines intact. */
+.lab-grid[data-pending] :is(.checkout-art,.record-glow-layer),
+.lab-grid[data-pending] :is(.checkout-basket,.checkout-bag)::before,
+.lab-grid[data-pending] :is(.checkout-basket,.checkout-bag)::after {
+  background-image:none !important;
+}

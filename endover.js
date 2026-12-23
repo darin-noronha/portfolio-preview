@@ -33,14 +33,14 @@
   let drag = null;
 
   // The body diagonal is vertical. The spindle and plinth stay in world space.
+  let cosine, sine;
   function project(point, perspective = true) {
     const [x, y, z] = point;
     const across = (x - y) / Math.sqrt(2);
     const forward = (x + y - 2 * z) / Math.sqrt(6);
     const up = (x + y + z) / Math.sqrt(3);
-    const yaw = angle + 0.19;
-    const side = across * Math.cos(yaw) + forward * Math.sin(yaw);
-    const depth = forward * Math.cos(yaw) - across * Math.sin(yaw);
+    const side = across * cosine + forward * sine;
+    const depth = forward * cosine - across * sine;
     const viewDepth = depth * 0.994 + up * 0.11;
     const scale = perspective ? 19.4 / (1 - viewDepth / 12) : 19.4;
     return [38 + scale * side, 36 - scale * (up * 0.994 - depth * 0.11), viewDepth];
@@ -67,6 +67,8 @@
   }
 
   function draw() {
+    cosine = Math.cos(angle + 0.19);
+    sine = Math.sin(angle + 0.19);
     const scale = Math.max(2, window.devicePixelRatio || 1);
     const size = Math.round(76 * scale);
     if (canvas.width !== size) canvas.width = canvas.height = size;

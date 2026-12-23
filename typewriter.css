@@ -9,7 +9,7 @@
 }
 .typewriter-mini-sheet {
   position: absolute; left: 28%; width: 44%; bottom: 70%; height: 23%;
-  background: url("assets/typewriter-grain.png"), linear-gradient(105deg,#c9bba0,#efe4cc 23%,#e7dcc3 88%,#c6b89b);
+  background: url("assets/typewriter-grain.webp"), linear-gradient(105deg,#c9bba0,#efe4cc 23%,#e7dcc3 88%,#c6b89b);
   border-radius: 3% 1% 0 0;
   transform-origin: bottom; box-shadow: 2px 3px 6px #171c1460;
   animation: typewriter-preview-feed 5s steps(1) infinite;
@@ -40,7 +40,7 @@
   --typewriter-motion: cubic-bezier(.23, 1, .32, 1);
   --typewriter-font: "Special Elite", "Courier New", monospace;
   --typewriter-line: 1.55em;
-  --typewriter-photo: url("assets/halda-machine.png");
+  --typewriter-photo: url("assets/halda-machine.webp");
   position: relative;
   height: min(666px, calc(100dvh - 24px));
   min-height: 0;
@@ -112,7 +112,7 @@
   height: calc(var(--hidden-paper) + var(--top-margin) + 1.6em);
   transform: translate(-50%, calc(var(--row, 0) * var(--typewriter-line) * -1));
   border-radius: 5% 1.5% 0 0 / 1.2% .6% 0 0;
-  background: url("assets/typewriter-grain.png"), radial-gradient(ellipse at 5% 7%,#ae936836,transparent 42%), linear-gradient(99deg,#c8b99c 0%,#e3d5b9 3%,#f2e8d3 17%,#ede1c8 75%,#e4d6b9 94%,#baab8e 100%);
+  background: url("assets/typewriter-grain.webp"), radial-gradient(ellipse at 5% 7%,#ae936836,transparent 42%), linear-gradient(99deg,#c8b99c 0%,#e3d5b9 3%,#f2e8d3 17%,#ede1c8 75%,#e4d6b9 94%,#baab8e 100%);
   box-shadow: inset 1px 1px 0 #fff7e4, inset -2px 0 2px #a99a7d, 2px 2px 1px #8b8069, 7px 9px 12px #19201473;
   color: #322d24; font: clamp(9px,min(2.05cqw,2.05cqh),14px) / var(--typewriter-line) var(--typewriter-font);
   pointer-events: auto;
@@ -129,7 +129,7 @@
 }
 .typewriter-ink { position: absolute; top: var(--top-margin); left: 50%; width: 35ch; transform: translateX(-50%); }
 
-.typewriter-row { display: grid; grid-template-columns: repeat(35, 1ch); }
+.typewriter-row { height: var(--typewriter-line); display: grid; grid-template-columns: repeat(35, 1ch); }
 .typewriter-cell { position: relative; display: grid; height: var(--typewriter-line); }
 .typewriter-cell span { grid-area: 1 / 1; pointer-events: none; }
 .typewriter-cell span + span { transform: translate(.11em, .025em); opacity: .81; }
@@ -195,9 +195,6 @@
 .typewriter-key {
   position: absolute; padding: 0; border: 0; border-radius: 0; appearance: none;
   background: transparent; pointer-events: auto; cursor: pointer; touch-action: manipulation;
-}
-.typewriter-key span {
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
 }
 .typewriter-key:is([data-down],:active)::before,
 .typewriter-key:is([data-down],:active)::after {

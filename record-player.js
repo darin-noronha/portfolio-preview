@@ -13,11 +13,8 @@
   const audio = player.querySelector('audio');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const tracks = featuredTracks;
-  const covers = tracks.map(track => {
-    const image = new Image();
-    image.src = track.art;
-    return image;
-  });
+  // The album picker already loads all five covers.
+  const covers = tracks.map(track => track.art);
 
   let selected = 0;
   let displayed = -1;
@@ -35,8 +32,8 @@
   let playRequest = 0;
 
   const previewTile = document.querySelector('.demo-tile[data-demo="record"]');
-  const previewCover = covers[0].src;
-  previewTile.querySelector('.record-preview img').src = previewCover;
+  const previewCover = covers[0];
+  previewTile.querySelector('.record-preview img').dataset.src = previewCover;
   previewTile.querySelector('.record-glow').append(createGlowLayer(previewCover));
 
   function showTrack() {
@@ -49,7 +46,7 @@
   function showArtwork() {
     if (displayed === selected) return;
     displayed = selected;
-    artwork.src = covers[selected].src;
+    artwork.src = covers[selected];
     player.style.setProperty('--record-accent', tracks[selected].accent);
     showGlow(artwork.src);
   }
@@ -370,5 +367,5 @@
   });
 
   showTrack();
-  showArtwork();
+  player.addEventListener('prepare-art', showArtwork, {once:true});
 })();

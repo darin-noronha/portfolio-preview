@@ -246,22 +246,22 @@
 }
 .checkout-basket::before {
   inset: 3% 0 0;
-  background-image: var(--checkout-basket-back-art);
+  background-image: url("assets/checkout/basket-back.webp");
 }
 .checkout-basket::after {
   inset: 12% 0 0;
   z-index: 2;
-  background-image: var(--checkout-basket-front-art);
+  background-image: url("assets/checkout/basket-front.webp");
 }
 .checkout-bag::after {
   inset: 0;
   z-index: 0;
-  background-image: var(--checkout-bag-back-art);
+  background-image: url("assets/checkout/bag-back.webp");
 }
 .checkout-bag-front {
   inset: 0;
   z-index: 2;
-  background-image: var(--checkout-bag-front-art);
+  background-image: url("assets/checkout/bag-front.webp");
 }
 .checkout-bagged { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .checkout-bagged .checkout-art {
@@ -299,10 +299,10 @@
   background: center / contain no-repeat;
   pointer-events: none;
 }
-.checkout-art[data-checkout-art="bread"] { background-image: var(--checkout-bread-art); }
-.checkout-art[data-checkout-art="milk"] { background-image: var(--checkout-milk-art); }
-.checkout-art[data-checkout-art="chocolate"] { background-image: var(--checkout-chocolate-art); }
-.checkout-art[data-checkout-art="grapes"] { background-image: var(--checkout-grapes-art); }
+.checkout-art[data-checkout-art="bread"] { background-image: url("assets/checkout/bread.webp"); }
+.checkout-art[data-checkout-art="milk"] { background-image: url("assets/checkout/milk.webp"); }
+.checkout-art[data-checkout-art="chocolate"] { background-image: url("assets/checkout/chocolate.webp"); }
+.checkout-art[data-checkout-art="grapes"] { background-image: url("assets/checkout/grapes.webp"); }
 
 .checkout-flight {
   position: absolute;
